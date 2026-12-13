@@ -1,0 +1,121 @@
+{
+  "profile": "local / entryLatchedSs1Full (compiled-in local profile constants)",
+  "evidence_source": "contributor-reported; hardware runs on the internal-ESP + GRUB chainload route",
+  "integrated_build_hardware_tested": false,
+  "hardware": {
+    "board": "ASUS TUF GAMING X570-PLUS (WI-FI), AMI Aptio, BIOS 5021",
+    "cpu": "AMD Ryzen 7 5800X (no iGPU)",
+    "gpu": "MSI GeForce RTX 3090 Ventus 3X OC 24 GiB (GA102) 10de:2204 / 1462:3881",
+    "bdf": "0000:0a:00.0",
+    "vbios": "94.02.42.00.2f",
+    "chip": "0xb72000a1",
+    "memory_mib": "0x6000",
+    "display": "all monitors on the RTX; single-slot console release (GU_SINGLE_RTX_CONSOLE)"
+  },
+  "software": {
+    "windows": "Windows 11 Pro 10.0.26300",
+    "nvidia_driver_kmd": "621.47",
+    "cuda_umd": "13.5",
+    "fast_startup": "disabled (HiberbootEnabled=0)"
+  },
+  "firmware": {
+    "csm": "off",
+    "fast_boot": "off",
+    "secure_boot": "enabled",
+    "secure_boot_key_mode": "Other OS, custom sbctl keys enrolled, GRUB signed with those keys",
+    "unsigned_wrapper_ran": true,
+    "microsoft_keys_only_tested": false
+  },
+  "route": "internal dedicated 1 GiB FAT32 ESP (type EFI System), separate from the untouched 100 MiB Windows ESP; payload chainloaded from a GRUB menu entry, which then StartImage's the untouched Windows Boot Manager. No firmware boot entry registered, no boot order or displayorder change.",
+  "boot_chain": [
+    "GRUB menu entry (Linux install on a second disk)",
+    "chainload /EFI/WindowsGPUUnlock/AUTO.EFI",
+    "AUTO.EFI loads UNLOCK-HEADLESS.EFI from the same volume",
+    "one guarded transaction, verified and quiesced",
+    "StartImage(\\EFI\\Microsoft\\Boot\\bootmgfw.efi) in the same boot"
+  ],
+  "efi": {
+    "child_sha256": "c5dcbf014d7df3626790c2bd939c6529668e52834a024248711637112655fc16",
+    "wrapper_sha256": "9c5bbad1b47a8d3ca9800966fb445be4a8ef9185c7305cf6f57dff65cbb14a3e",
+    "child_bytes": 69632,
+    "wrapper_bytes": 44032,
+    "reproducible": "built from upstream 7341e51 + four documented patches; the wrapper embeds this machine's Windows ESP identity, so its hash differs on other machines"
+  },
+  "build": {
+    "upstream_base": "7341e51",
+    "commits_behind_main_at_submission": 47,
+    "patches": [
+      "0001-build-profile-local-flag",
+      "0002-single-rtx-console-diagnostics",
+      "0003-headless-child-contract-and-prepare",
+      "0004-allow-local-internal-build"
+    ],
+    "wrapper_flags": "-DGU_FULL_UNLOCK -DGU_AUTOMATIC_BOOT -DGU_PROFILE_LOCAL -DGU_HEADLESS_RESEARCH -DGU_SINGLE_RTX_CONSOLE",
+    "child_args": "-HardwareProfile local -InternalBoot -AutomaticBoot -HeadlessResearch -AllowLocalInternal",
+    "toolchain": "clang 23.1.7, lld-link 23.1.7, Python 3.13"
+  },
+  "runs": [
+    {
+      "run": "A",
+      "boot": "full shutdown, GRUB unlocked entry",
+      "precheck": "passed (cold)",
+      "entry_ss0": "0x70240130",
+      "entry_ss1": "0x0",
+      "log_retained": true,
+      "final": "status=0 clean=1 FLR=1",
+      "windows": "direct start, display recovered"
+    },
+    {
+      "run": "B",
+      "boot": "full shutdown, GRUB unlocked entry",
+      "precheck": "passed (cold)",
+      "log_retained": false,
+      "windows": "direct start, display recovered"
+    }
+  ],
+  "selectors_after": {
+    "ss0": "0x88888888",
+    "ss1": "0x8"
+  },
+  "transaction": "result=0 containment=0 started=1 quiesced=1 fault=0 retained=0 maps=0 FLR=1",
+  "benchmarks": {
+    "harness": "torch 2.11.0+cu128, CUDA 12.8, cuDNN 91900, median of repeated GEMM sweeps, stock clocks",
+    "stock_baseline": "captured on this machine by booting the stock GRUB entry",
+    "measured": {
+      "fp16_tensor_tflops": {"stock": 60.38, "run_a": 111.49, "run_b": 110.24},
+      "bf16_tensor_tflops": {"stock": 60.36, "run_a": 114.55, "run_b": 115.56},
+      "tf32_tensor_tflops": {"stock": 31.83, "run_a": 55.67, "run_b": 54.21},
+      "fp32_cuda_core_tflops": {"stock": 21.74, "run_a": 22.38, "run_b": 23.06}
+    },
+    "negative_control": "FP32 CUDA-core throughput stays within 1.03-1.06x, so the gain is confined to the tensor path"
+  },
+  "maintenance": {
+    "log_growth": "~905 KB per boot (HLSnnnnnn.TXT) plus one AUTOnnnnnn folder per transaction",
+    "observed_failure": "EFI_VOLUME_FULL once the 1 GiB volume fills, after roughly 1100 boots",
+    "mitigation": "SYSTEM task at system start keeping the newest 5 wrapper logs and 3 report folders"
+  },
+  "porting_failures": [
+    "wrapper built without -DGU_PROFILE_LOCAL: profile constants default to 0xf5000000, cold check rejects the card",
+    "wrapper built without -DGU_HEADLESS_RESEARCH -DGU_SINGLE_RTX_CONSOLE: console-prepare-preflight=0x8000000000000003 (EFI_UNSUPPORTED), HANDOFF STOPPED",
+    "internal child absent from the volume: wrapper loads UNLOCK-HEADLESS.EFI, USB build had only UNLOCK-AUTO.EFI",
+    "child-contract.h regenerated from the USB child: size/SHA gate rejects the payload (EFI_CRC_ERROR)"
+  ],
+  "artifacts": {
+    "archive": "https://github.com/g3org3yo/rtx3090-msi-ventus3x-internal-unlock",
+    "release": "v1.0.0 (tested EFI pair, tools, docs, patch set, checksums)",
+    "nvidia_firmware_assets_redistributed": false
+  },
+  "not_established": [
+    "repeated cold-boot reliability beyond the recorded runs; no long soak",
+    "Windows restart (warm) behaviour through this route",
+    "sleep/hibernate resume",
+    "any card or board other than this one",
+    "GRUB routes other than signed GRUB + Other OS Secure Boot on BIOS 5021",
+    "Microsoft-keys-only Secure Boot, and re-signing AUTO.EFI",
+    "long-term stability, games/applications, anti-cheat behaviour",
+    "any claim about the current main source, which is 47 commits ahead of the base built here"
+  ],
+  "related": [
+    "https://github.com/windows-GPU-UNLOCK/Windows-GPU-UNLOCK/issues/316"
+  ]
+}

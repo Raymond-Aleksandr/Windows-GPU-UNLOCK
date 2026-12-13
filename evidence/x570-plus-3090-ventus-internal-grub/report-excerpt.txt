@@ -1,0 +1,54 @@
+Selected lines from HLS000000.TXT (wrapper, stage 1) and AUTO000000\REPORT.TXT (child, stage 2).
+Internal 1 GiB ESP chainloaded from a GRUB menu entry; ASUS TUF GAMING X570-PLUS (WI-FI) BIOS 5021 /
+MSI RTX 3090 Ventus 3X OC 10de:2204 1462:3881, 2026-12-13. PROM image, raw graph log, driver dumps and
+partition identifiers excluded. Wrapper values are EFI_STATUS codes.
+
+--- HLS000000.TXT ---
+internal-handoff-v1 status=0x0000000000000000
+diag-pci-handles status=0x000000000000002f
+diag-target-handle-index status=0x0000000000000018
+diag-gop-on-target status=0x8000000000000003
+diag-cfg00-vid-did status=0x00000000220410de
+diag-cfg02-class-rev status=0x00000000030000a1
+diag-cfg11-subsys status=0x0000000038811462
+diag-bar-min status=0x00000000fb000000
+diag-bar-len status=0x0000000001000000
+capture-complete=1
+disp-gop-count status=0x0000000000000001
+disp-single-mode status=0x0000000000000001
+console-prepare-preflight status=0x0000000000000000
+full-preparation-result status=0x0000000000000000
+original-unlock-return status=0x0000000000000000
+full-windows-start status=0x0000000000000000
+verify-complete status=0x0000000000000000
+windows-close-files-next-then-final-verify-and-StartImage status=0x0000000000000000
+
+--- AUTO000000\REPORT.TXT ---
+BUILD MODE: AUTOMATIC INTERNAL UNLOCK; profile=entryLatchedSs1Full; Esc cancellation; all hardware gates retained.
+target BDF=0:10:0.0 checks=1 pm=0x60 pcie=0x78 msi=0x68 msix=0
+bar0 descriptor: type=0 granularity=32 min=0xfb000000 max=0xfbffffff length=0x1000000 translation=0
+live PROM hash matched=1
+cold state: chip=0xb72000a1 plm=0xffffff8f gfw=0x8b8f/0x3ff/0x10 WPR2_HI=0 SS0=0x70240130 SS1=0
+cold expected: profile=entryLatchedSs1Full chip=0xb72000a1 memory=0x6000 entry_latched=0 SS0=0 SS1=0 SS0target=0x88888888 SS1policy=target entry=0 target=0x8
+cold observed: profile=entryLatchedSs1Full chip=0xb72000a1 memory=0x6000 SS0=0x70240130 SS1=0
+entry selectors: latched_once=1 SS0=0x70240130 SS1=0 SS0target=0x88888888 SS1policy=full SS1target=0x8
+cold expected: profile=entryLatchedSs1Full chip=0xb72000a1 memory=0x6000 entry_latched=1 SS0=0x70240130 SS1=0 SS0target=0x88888888 SS1policy=target entry=0 target=0x8
+asset verified: gpu-unlock/610.43.03/booter_load_ga102.bin bytes=61256 sha256=056cbc064a888f80717726c54d7f64fcd68044d123870c95a74f37f4975dcaa4
+asset verified: gpu-unlock/610.43.03/v67-ga102-610.43.03.bin bytes=64000 sha256=2a0aa1f86d0b6afff5214d641d87d46dc98ef06ed908ff05d0ddbad5ffb7e197
+asset verified: gpu-unlock/610.43.03/gsp_ga10x.bin bytes=84277400 sha256=572373620a37418f24dc16b5031c39338778c3257e48e8408de9a57291b24f3a
+asset verified: gpu-unlock/610.43.03/gsp_boot_ga102.bin bytes=24576 sha256=3df651acb174fd5f5561a1996965b192f50c5d763168446ed0d4ead19d895768
+asset verified: gpu-unlock/610.43.03/gsp_boot_desc_ga102.bin bytes=84 sha256=cc5a3fc1f4c47f2fe107b1b68f0176d8a448e6dec84b575e5560ccef5262bf15
+AUTOMATIC INTERNAL UNLOCK: Esc within 3 seconds cancels. No U required. One guarded attempt only.
+selector intent: SS0target=0x88888888 SS1entry=0 SS1target=0x8 (one SS1 write)
+pre-FLR selectors: ss0=0x88888888 expected=0x88888888 ss1=0x8 expected=0x8
+PCIe FLR begin: BME=0 DMA retained, chip=0xb72000a1
+PCIe FLR returned: result=0
+post-FLR BAR ready: chip=0xb72000a1
+post-FLR GFW result: error=0 pci=0x220410de plm=0x8b8f boot=0x3ff cpuctl=0x10 budget_us=2050000
+post-FLR SEC2 reset released, GSP halted, BME=0 pending=0 WPR2=1ffffe00:00000000 SS0=88888888 SS1=00000008
+restore streaming mask: actual=0xffffffff expected=0xffffffff
+restore coherent mask: actual=0xffffffff expected=0xffffffff
+restore PCI command: actual=0x3 original=0x3 mask=0x6
+BME containment: attribute_status=0 hardware_status=0 command=0x3 cached=0x300 pending=0
+transaction result=0 containment=0 started=1 quiesced=1 fault=0 retained=0 maps=0 FLR=1
+FINAL status=0 stage=transaction attempted=1 driver_release=0 clean=1
