@@ -37,7 +37,7 @@ boot selections were performed by the contributor.
 | OS | Windows 11 Pro `10.0.26300`, driver 621.47 KMD, CUDA UMD 13.5 |
 | Display | all monitors on the RTX; single-slot console release (`GU_SINGLE_RTX_CONSOLE`) |
 | Firmware | CSM off, Fast Boot off, Fast Startup off (`HiberbootEnabled=0`) |
-| Secure Boot | **enabled**, key mode **Other OS**, custom `sbctl` keys enrolled, GRUB signed with those keys |
+| Secure Boot | **disabled** — `Confirm-SecureBootUEFI` = `False`, `UEFISecureBootEnabled` = `0`; a custom `sbctl` keyset is enrolled from an earlier Linux install but is inactive |
 
 Same physical machine as the USB evidence in issue #316, on a different boot route.
 
@@ -62,10 +62,13 @@ What is new here relative to `docs/HEADLESS.en.md`:
 * **Boot loader is the selector, not the firmware** — so BIOS/firmware differences in
   `bootsequence`/`displayorder` handling do not affect the route, at the cost of a GRUB install on
   the machine.
-* **The unsigned wrapper ran with Secure Boot enabled** in `Other OS` key mode, because GRUB was
-  signed with the enrolled keys and chainloads the wrapper. This is *not* a validation of
-  Microsoft-keys-only enforcement, where the firmware should refuse the unsigned `AUTO.EFI`, and
-  re-signing `AUTO.EFI` was not tested.
+* **Secure Boot was off.** `Confirm-SecureBootUEFI` returns `False`, `UEFISecureBootEnabled` is `0`,
+  and no recorded boot captured a Secure-Boot-on state — so this evidence says nothing about Secure
+  Boot *enabled*. The firmware does hold a custom keyset (PK `CN=Platform Key`, KEK
+  `CN=Key Exchange Key`, db `CN=Database Key` twice plus a `CachyOS EAC CA`, alongside Microsoft's
+  certificates) from an earlier Linux install, but with Secure Boot off it verifies nothing. An
+  earlier attempt to run this machine with Secure Boot on reportedly failed; nothing from it was
+  captured, so it is not evidence either way, and a re-test is planned.
 
 Not covered: GRUB versions other than the CachyOS install on this machine, single-disk layouts with
 no second OS, and any firmware other than BIOS 5021.
@@ -154,7 +157,9 @@ route; the USB route hides it by starting from a fresh stick.
 * Windows restart (warm) behaviour through this route — recorded runs are full shutdowns
 * sleep/hibernate resume
 * any card or board other than this one, including other `10de:2204` / `1462:3881` cards
-* GRUB routes other than a signed-GRUB + `Other OS` Secure Boot configuration on BIOS 5021
+* GRUB routes other than this one on BIOS 5021
+* Secure Boot **enabled** on this machine: the custom keyset is enrolled but Secure Boot is off, and
+  a Secure-Boot-on attempt (reported as failing earlier, nothing captured) has not been reproduced
 * Microsoft-keys-only Secure Boot, and re-signing `AUTO.EFI`
 * long-term stability, games/applications, anti-cheat behaviour
 * any claim about the current `main` source, which is 47 commits ahead of the base built here
