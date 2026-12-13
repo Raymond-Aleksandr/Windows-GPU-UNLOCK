@@ -62,13 +62,12 @@ What is new here relative to `docs/HEADLESS.en.md`:
 * **Boot loader is the selector, not the firmware** — so BIOS/firmware differences in
   `bootsequence`/`displayorder` handling do not affect the route, at the cost of a GRUB install on
   the machine.
-* **Secure Boot was off.** `Confirm-SecureBootUEFI` returns `False`, `UEFISecureBootEnabled` is `0`,
+* **Secure Boot was off.** `Confirm-SecureBootUEFI` returns `False` and `UEFISecureBootEnabled` is `0`,
   and no recorded boot captured a Secure-Boot-on state — so this evidence says nothing about Secure
-  Boot *enabled*. The firmware does hold a custom keyset (PK `CN=Platform Key`, KEK
-  `CN=Key Exchange Key`, db `CN=Database Key` twice plus a `CachyOS EAC CA`, alongside Microsoft's
-  certificates) from an earlier Linux install, but with Secure Boot off it verifies nothing. An
-  earlier attempt to run this machine with Secure Boot on reportedly failed; nothing from it was
-  captured, so it is not evidence either way, and a re-test is planned.
+  Boot *enabled*. The firmware does hold a custom keyset created earlier on this machine with
+  `sudo sbctl create-keys` and `sudo sbctl enroll-keys --microsoft` in the Linux install, but with
+  Secure Boot off it verifies nothing. An earlier attempt to run with Secure Boot on reportedly
+  failed; nothing from it was captured, so it is not evidence either way, and a re-test is planned.
 
 Not covered: GRUB versions other than the CachyOS install on this machine, single-disk layouts with
 no second OS, and any firmware other than BIOS 5021.

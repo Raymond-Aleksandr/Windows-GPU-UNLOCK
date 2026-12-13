@@ -23,7 +23,7 @@
     "csm": "off",
     "fast_boot": "off",
     "secure_boot": "disabled - Confirm-SecureBootUEFI=False, UEFISecureBootEnabled=0, msinfo32 'Off' (verified 2026-12-14)",
-    "secure_boot_keys_enrolled": "custom sbctl keyset from an earlier Linux install: PK CN=Platform Key, KEK CN=Key Exchange Key, db CN=Database Key (twice) + O=CachyOS CN=CachyOS EAC CA, alongside Microsoft certificates; inactive while Secure Boot is off",
+    "secure_boot_keys_enrolled": "custom keyset created on this machine with 'sbctl create-keys' and 'sbctl enroll-keys --microsoft' from the Linux install; enrolled but inactive while Secure Boot is off. No key material or certificate listing is published",
     "unsigned_wrapper_ran": true,
     "secure_boot_enabled_tested": false,
     "microsoft_keys_only_tested": false
@@ -84,10 +84,26 @@
     "harness": "torch 2.11.0+cu128, CUDA 12.8, cuDNN 91900, median of repeated GEMM sweeps, stock clocks",
     "stock_baseline": "captured on this machine by booting the stock GRUB entry",
     "measured": {
-      "fp16_tensor_tflops": {"stock": 60.38, "run_a": 111.49, "run_b": 110.24},
-      "bf16_tensor_tflops": {"stock": 60.36, "run_a": 114.55, "run_b": 115.56},
-      "tf32_tensor_tflops": {"stock": 31.83, "run_a": 55.67, "run_b": 54.21},
-      "fp32_cuda_core_tflops": {"stock": 21.74, "run_a": 22.38, "run_b": 23.06}
+      "fp16_tensor_tflops": {
+        "stock": 60.38,
+        "run_a": 111.49,
+        "run_b": 110.24
+      },
+      "bf16_tensor_tflops": {
+        "stock": 60.36,
+        "run_a": 114.55,
+        "run_b": 115.56
+      },
+      "tf32_tensor_tflops": {
+        "stock": 31.83,
+        "run_a": 55.67,
+        "run_b": 54.21
+      },
+      "fp32_cuda_core_tflops": {
+        "stock": 21.74,
+        "run_a": 22.38,
+        "run_b": 23.06
+      }
     },
     "negative_control": "FP32 CUDA-core throughput stays within 1.03-1.06x, so the gain is confined to the tensor path"
   },
