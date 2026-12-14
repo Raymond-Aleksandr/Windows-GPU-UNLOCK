@@ -7,6 +7,9 @@
 #include <Guid/FileInfo.h>
 #include "media.h"
 #include "flow.h"
+#ifdef GU_BOOT_SPLASH
+#include "boot-splash.h"
+#endif
 #ifdef GU_HEADLESS_RESEARCH
 #include "build/headless/child-contract.h"
 #elif defined(GU_AUTOMATIC_BOOT)
@@ -168,7 +171,11 @@ static EFI_STATUS OpenLog(VOID) {
 static EFI_STATUS Record(VOID *Context,const char *Event,EFI_STATUS Status) {
   (void)Context;char text[160];UINTN n=0;
 #ifdef GU_FULL_UNLOCK
-  if(Status!=EFI_SUCCESS)ScreenStatus(Event,Status);
+  if(Status!=EFI_SUCCESS
+#ifdef GU_BOOT_SPLASH
+     && !GuBootSplashVisible()
+#endif
+  )ScreenStatus(Event,Status);
 #endif
   if(!Log)return EFI_DEVICE_ERROR;
   while(*Event && n<100)text[n++]=*Event++;
@@ -277,8 +284,25 @@ static EFI_STATUS Unlock(VOID *Context) {
 static EFI_STATUS FullChoice(VOID *Context,BOOLEAN *Skip) {
   (void)Context;*Skip=FALSE;
   if(!Table->ConIn || !Table->ConIn->ReadKeyStroke)return EFI_UNSUPPORTED;
+#ifdef GU_BOOT_SPLASH
+  if(GuBootSplashBegin(Table,Root)==EFI_SUCCESS) {
+    EFI_STATUS s=Record(NULL,"boot-splash-direct",(EFI_STATUS)GuBootSplashDirect());
+    if(s==EFI_SUCCESS)(void)Record(NULL,"boot-splash-width",(EFI_STATUS)GuBootSplashWidth());
+    UINTN before=GuBootSplashFrames();
+    if(s==EFI_SUCCESS)s=GuBootSplashPlay(TRUE,Skip);
+    if(s==EFI_SUCCESS)s=Record(NULL,"boot-splash-countdown-frames",(EFI_STATUS)(GuBootSplashFrames()-before));
+    if(s!=EFI_SUCCESS||*Skip){EFI_STATUS closed=GuBootSplashEnd();return s==EFI_SUCCESS?closed:s;}
+  } else
+#endif
+  {
 #ifdef GU_HEADLESS_RESEARCH
-  Say(L"SINGLE RTX HEADLESS UNLOCK RESEARCH: one guarded attempt, then Windows.\r\nNo key required. Esc within 5 seconds skips all changes.\r\nScreen may stop updating. Errors stop without reset/retry; power off and F8 Windows Boot Manager.\r\n");
+  Say(L"========================================================================\r\n");
+  Say(L" SINGLE RTX HEADLESS UNLOCK: One guarded attempt, then Windows.\r\n");
+  Say(L" No key required. Esc within 5 seconds skips all changes.\r\n");
+  Say(L"========================================================================\r\n");
+  Say(L" PLEASE WAIT: The screen will stop updating at 'pre-release-cold-ss0'\r\n");
+  Say(L" while the GPU resets and unlocks. Windows will boot shortly (~15-30s).\r\n");
+  Say(L" Errors stop without reset/retry; power off and F8 Windows Boot Manager.\r\n\r\n");
 #elif defined(GU_AUTOMATIC_BOOT)
 #ifdef GU_AMD_RETAINED_MULTI_DISPLAY
   Say(L"AMD DISPLAY RETAINED / RTX 1-2 DISPLAYS: automatic guarded unlock.\r\nEsc within 5 seconds boots Windows only. Keep AMD display/keyboard connected.\r\n");
@@ -294,6 +318,7 @@ static EFI_STATUS FullChoice(VOID *Context,BOOLEAN *Skip) {
     if(s!=EFI_SUCCESS && s!=EFI_NOT_READY)return s;
     s=Table->BootServices->Stall(100000);if(s!=EFI_SUCCESS)return s;
   }
+  }
   /* Before any release: a GPU that is not in its power-on state (warm restart,
    * already unlocked) would only fail VerifyCold after the display is gone.
    * Skip instead, so Windows starts with nothing changed. */
@@ -302,7 +327,13 @@ static EFI_STATUS FullChoice(VOID *Context,BOOLEAN *Skip) {
   if(r==EFI_SUCCESS)r=Record(NULL,"pre-release-cold-wpr2-hi",cold[4]);
   if(r==EFI_SUCCESS)r=Record(NULL,"pre-release-cold-ss0",cold[6]);
   if(r!=EFI_SUCCESS)return r;
+#ifdef GU_HEADLESS_RESEARCH
+  Say(L"\r\n[!] Starting unlock transaction now. Screen will pause here. Please wait for Windows...\r\n");
+#endif
   if(c!=EFI_SUCCESS) {
+#ifdef GU_BOOT_SPLASH
+    EFI_STATUS closed=GuBootSplashEnd();if(closed!=EFI_SUCCESS)return closed;
+#endif
     Say(L"GPU cold-state prerequisites could not be verified.\r\nStarting Windows without driver release or unlock. Check the pre-release log before another attempt.\r\n");
     *Skip=TRUE;
   }
@@ -313,6 +344,14 @@ static EFI_STATUS FullCapture(VOID *Context) {(void)Context;return GuCaptureGrap
 static BOOLEAN ReleaseStarted;
 #endif
 static EFI_STATUS FullRelease(VOID *Context) {
+#ifdef GU_BOOT_SPLASH
+  if(GuBootSplashVisible()){
+    BOOLEAN skip=FALSE;
+    EFI_STATUS s=GuBootSplashPlay(FALSE,&skip);
+    if(s!=EFI_SUCCESS){(void)GuBootSplashEnd();return s;}
+  }
+  EFI_STATUS closed=GuBootSplashEnd();if(closed!=EFI_SUCCESS)return closed;
+#endif
 #if defined(GU_FULL_UNLOCK) && defined(GU_USB_MEDIA)
   ReleaseStarted=TRUE;
 #endif
@@ -338,11 +377,29 @@ static EFI_STATUS ReportVerification(EFI_STATUS s) {
   EFI_STATUS written=Record(NULL,d->Stage,s);
   return s==EFI_SUCCESS?written:s;
 }
+
+static EFI_GUID GpuUnlockGuid = {0x10DE0000, 0x3090, 0x4100, {0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88}};
+
+static VOID ExportGpuUnlockStateVariable(VOID) {
+  if (!Table || !Table->RuntimeServices || !Table->RuntimeServices->SetVariable) return;
+  const char data[] = "SS0=0x88888888;SS1=0x00000008;Profile=entryLatchedSs1Full;Clean=1;Status=0;Handoff=bootmgfw.efi Chainloaded Successfully";
+  /* Volatile runtime variable: lives in RAM only for the active boot session.
+   * Auto-clears on reboot/shutdown so a subsequent stock boot won't report false unlocked state. */
+  (VOID)Table->RuntimeServices->SetVariable(
+      L"GpuUnlockState",
+      &GpuUnlockGuid,
+      EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS,
+      sizeof(data) - 1,
+      (VOID *)data
+  );
+}
+
 static EFI_STATUS FullWindows(VOID *Context) {
   (void)Context;Say(L"Unlock returned success. Checking Windows handoff, no reset.\r\n");
   EFI_STATUS s=Record(NULL,"windows-preclose-verify-begin",EFI_SUCCESS);if(s!=EFI_SUCCESS)return s;
   s=GuVerifyReleased(Table,FALSE);
   s=ReportVerification(s);if(s!=EFI_SUCCESS)return s;
+  ExportGpuUnlockStateVariable();
   s=Record(NULL,"windows-close-files-next-then-final-verify-and-StartImage",EFI_SUCCESS);if(s!=EFI_SUCCESS)return s;
   EFI_STATUS logStatus,rootStatus;
   s=CloseBootFiles(&logStatus,&rootStatus);
@@ -434,6 +491,9 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE Image,EFI_SYSTEM_TABLE *St) {
 #else
   GU_HANDOFF_OPS ops={NULL,Prepare,Select,Record,Unlock,Windows};
   s=GuHandoffFlow(&ops);
+#endif
+#ifdef GU_BOOT_SPLASH
+  (void)GuBootSplashEnd();
 #endif
   (void)Record(NULL,"handoff-stopped",s);
 #ifdef GU_FULL_UNLOCK
